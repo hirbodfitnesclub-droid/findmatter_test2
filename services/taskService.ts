@@ -39,9 +39,10 @@ export const createTask = async (task: TaskInsert & { id?: string }, id?: string
 };
 
 export const updateTask = async (id: string, updates: TaskUpdate) => {
-  // SANITIZATION: Remove UI-only fields (like 'project' object joined for display) 
-  // before sending to DB to avoid "column does not exist" errors.
-  const { project, ...cleanUpdates } = updates as any;
+  const allowedFields = ['title', 'description', 'status', 'priority', 'due_date', 'completed_at', 'tags', 'checklist', 'project_id'];
+  const cleanUpdates = Object.fromEntries(
+    Object.entries(updates).filter(([k]) => allowedFields.includes(k))
+  );
 
   const { data, error } = await supabase
     .from('tasks')
