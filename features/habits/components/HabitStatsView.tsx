@@ -12,6 +12,7 @@ import {
   ClockIcon, 
   TargetIcon 
 } from '../../../components/icons';
+import { toPersianDigits } from '../../../utils/persianNumbers';
 
 interface HabitStatsViewProps {
   completedDates: string[];
@@ -41,7 +42,7 @@ export const HabitStatsView: React.FC<HabitStatsViewProps> = ({ completedDates =
           </div>
           <span className="text-[11px] text-[var(--text-muted)] font-bold mt-2 font-sans">زنجیره فعلی</span>
           <span className="text-2xl font-black text-[var(--color-primary-text)] font-mono mt-1">
-            {currentStreak} روز
+            {toPersianDigits(currentStreak)} روز
           </span>
         </div>
 
@@ -52,7 +53,7 @@ export const HabitStatsView: React.FC<HabitStatsViewProps> = ({ completedDates =
           </div>
           <span className="text-[11px] text-[var(--text-muted)] font-bold mt-2 font-sans">طولانی‌ترین زنجیره</span>
           <span className="text-2xl font-black text-[var(--color-primary-text)] font-mono mt-1">
-            {longestStreak} روز
+            {toPersianDigits(longestStreak)} روز
           </span>
         </div>
       </div>
@@ -120,7 +121,7 @@ export const HabitStatsView: React.FC<HabitStatsViewProps> = ({ completedDates =
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
-                <span className="w-6 text-xs text-[var(--text-muted)] font-mono text-left">{count}</span>
+                <span className="w-6 text-xs text-[var(--text-muted)] font-mono text-left">{toPersianDigits(count)}</span>
               </div>
             );
           })}
@@ -145,11 +146,11 @@ export const HabitStatsView: React.FC<HabitStatsViewProps> = ({ completedDates =
                 >
                   {/* Tooltip on hover */}
                   <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[var(--bg-card)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded text-[9px] text-[var(--text-main)] font-mono opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
-                    {t.count} بار
+                    {toPersianDigits(t.count)} بار
                   </div>
                 </div>
                 <span className="text-[10px] text-[var(--text-muted)] font-bold mt-2 font-sans truncate w-full text-center">{t.month}</span>
-                <span className="text-[10px] text-[var(--color-primary-text)] font-mono mt-0.5">{t.count}</span>
+                <span className="text-[10px] text-[var(--color-primary-text)] font-mono mt-0.5">{toPersianDigits(t.count)}</span>
               </div>
             );
           })}

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { useData } from '../../../contexts/DataContext';
-import { getTehranDateString, compareTehranDates, isSameTehranDay } from '../../../utils/dateUtils';
+import { getTehranDateString, compareTehranDates, isSameTehranDay, getTehranNow } from '../../../utils/dateUtils';
 import { Priority } from '../../../types';
+import { toPersianDigits } from '../../../utils/persianNumbers';
 
 interface StatsOverviewProps {
   onOpenWeeklyReport: () => void;
@@ -14,7 +15,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
   const { tasks, projects, selectedDate } = useData();
 
   const stats = useMemo(() => {
-    const todayStr = getTehranDateString(new Date());
+    const todayStr = getTehranDateString(getTehranNow());
 
     const overdue = tasks.filter(t => 
       t.status !== 'done' && 
@@ -29,7 +30,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
     const completedToday = tasks.filter(t => 
       t.status === 'done' && 
       t.due_date && 
-      isSameTehranDay(t.due_date, new Date())
+      isSameTehranDay(t.due_date, getTehranNow())
     ).length;
 
     const inbox = tasks.filter(t => 
@@ -42,7 +43,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
 
   const totalTodayTasks = useMemo(() => {
     return tasks.filter(t => 
-      t.due_date && isSameTehranDay(t.due_date, new Date())
+      t.due_date && isSameTehranDay(t.due_date, getTehranNow())
     ).length;
   }, [tasks]);
 
@@ -90,7 +91,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center text-[13px] font-black mt-0.5 text-white dark:text-[var(--text-main)]">
-            {progress}%
+            {toPersianDigits(progress)}%
           </div>
         </div>
 
@@ -112,7 +113,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
           {/* Row 1 */}
           <div className="flex items-center gap-1.5 w-full">
             <div className="bg-[var(--ink-bg)] text-white rounded-full h-[24px] flex-1 flex items-center px-3 justify-start text-[11px] font-bold whitespace-nowrap min-w-0 overflow-hidden">
-              تعداد: {stats.completedToday}/{totalTodayTasks}
+              تعداد: {toPersianDigits(stats.completedToday)}/{toPersianDigits(totalTodayTasks)}
             </div>
             <div 
               className="border-[1.5px] border-dashed border-black/40 rounded-full h-[24px] shrink-0" 
@@ -123,7 +124,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
           {/* Row 2 */}
           <div className="flex items-center gap-1.5 w-full">
             <div className="bg-[var(--ink-bg)] text-white rounded-full h-[24px] flex-1 flex items-center px-3 justify-start text-[11px] font-bold whitespace-nowrap min-w-0 overflow-hidden">
-              مهم: {stats.highPriorityProjects}/{projects.length}
+              مهم: {toPersianDigits(stats.highPriorityProjects)}/{toPersianDigits(projects.length)}
             </div>
             <div 
               className="border-[1.5px] border-dashed border-black/40 rounded-full h-[24px] shrink-0" 
@@ -137,7 +138,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({ onOpenWeeklyReport
             className="bg-[var(--ink-bg)] hover:bg-[#202024] active:scale-[0.98] transition-all rounded-full h-[24px] w-full flex items-center justify-between p-[2px] cursor-pointer group"
           >
             <div className="text-white text-[11px] font-bold pr-2.5">
-              عقب افتاده: {stats.overdue}
+              عقب افتاده: {toPersianDigits(stats.overdue)}
             </div>
             <div 
               className="text-white/80 group-hover:text-white group-hover:scale-110 transition p-1 ml-1" 

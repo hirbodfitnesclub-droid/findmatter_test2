@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useData } from '../../../contexts/DataContext';
 import { Priority } from '../../../types';
 import { FolderGit2Icon, ArrowLeftIcon } from '../../../components/icons';
+import { toPersianDigits } from '../../../utils/persianNumbers';
 
 export const KeyProjects: React.FC = () => {
   const { projects, tasks } = useData();
@@ -55,14 +56,14 @@ export const KeyProjects: React.FC = () => {
           {project.title}
         </h3>
         <p className="text-[10px] text-[var(--text-on-primary)] opacity-80 mt-1">
-          کارهای باقی‌مانده: {project.remaining}
+          کارهای باقی‌مانده: {toPersianDigits(project.remaining)}
         </p>
       </div>
 
       <div className="group mt-auto">
         <div className="flex justify-between items-center mb-1.5">
           <span className="text-[10px] font-bold text-[var(--text-on-primary)]">پیشرفت پروژه</span>
-          <span className="text-xs font-mono font-bold text-[var(--text-on-primary)]">{project.progress}%</span>
+          <span className="text-xs font-mono font-bold text-[var(--text-on-primary)]">{toPersianDigits(project.progress)}%</span>
         </div>
         <div className="h-2 rounded-full bg-black/10 overflow-hidden">
           <div 

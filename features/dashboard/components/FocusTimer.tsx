@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '../../../contexts/DataContext';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -6,56 +6,71 @@ import {
   PlayIcon, 
   PauseIcon, 
   RotateCcwIcon, 
-  ChevronDownIcon, 
   SparklesIcon 
 } from '../../../components/icons';
 import { linkTaskNote } from '../../../services/linkService';
 import { newId } from '../../../utils/uuid';
 import type { ChecklistItem } from '../../../types';
+import { FocusPicker } from './FocusPicker';
+import { Settings } from 'lucide-react';
 
 export const FocusTimer: React.FC = () => {
   const { tasks, addTask, addNote, addNotification } = useData();
 
-  const FOCUS_SECONDS = 25 * 60;
-  const BREAK_SECONDS = 5 * 60;
+  // Load preferences from localStorage or use defaults
+  const [focusDuration, setFocusDuration] = useState(() => {
+    const saved = localStorage.getItem('focus_timer_focus_duration');
+    return saved ? parseInt(saved, 10) : 25; // in minutes
+  });
+  const [breakDuration, setBreakDuration] = useState(() => {
+    const saved = localStorage.getItem('focus_timer_break_duration');
+    return saved ? parseInt(saved, 10) : 5; // in minutes
+  });
 
-  const [timeLeft, setTimeLeft] = useState(FOCUS_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(() => {
+    const savedFocus = localStorage.getItem('focus_timer_focus_duration');
+    const mins = savedFocus ? parseInt(savedFocus, 10) : 25;
+    return mins * 60;
+  });
   const [isRunning, setIsRunning] = useState(false);
   const [isBreak, setIsBreak] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [isZenMode, setIsZenModeState] = useState(false);
   const setIsZenMode = (val: boolean) => {
     setIsZenModeState(val);
     window.dispatchEvent(new CustomEvent('hexer:zen-mode', { detail: val }));
   };
   const [selectedTask, setSelectedTask] = useState<{ id: string | null; title: string } | null>(null);
-  const [isTaskPickerOpen, setIsTaskPickerOpen] = useState(false);
 
   // States for Zen Session Inputs
   const [distractions, setDistractions] = useState<string[]>([]);
   const [distractionInput, setDistractionInput] = useState('');
   const [sessionNote, setSessionNote] = useState('');
 
-  // Filter tasks to only show incomplete ones
-  const activeTasks = useMemo(() => {
-    return tasks.filter((t) => t.status !== 'done');
-  }, [tasks]);
+  // Persist preferences
+  useEffect(() => {
+    localStorage.setItem('focus_timer_focus_duration', focusDuration.toString());
+  }, [focusDuration]);
 
-  // Timer interval with cleanup
+  useEffect(() => {
+    localStorage.setItem('focus_timer_break_duration', breakDuration.toString());
+  }, [breakDuration]);
+
+  // Sync timeLeft when duration config changes and timer is not running
+  useEffect(() => {
+    if (!isRunning) {
+      setTimeLeft(isBreak ? breakDuration * 60 : focusDuration * 60);
+    }
+  }, [focusDuration, breakDuration, isBreak, isRunning]);
+
+  // Timer interval countdown
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
     if (isRunning) {
       interval = setInterval(() => {
         setTimeLeft((prev) => {
           if (prev <= 1) {
-            setIsRunning(false);
-            // Toggle modes on complete
-            if (!isBreak) {
-              setIsBreak(true);
-              return BREAK_SECONDS;
-            } else {
-              setIsBreak(false);
-              return FOCUS_SECONDS;
-            }
+            return 0;
           }
           return prev - 1;
         });
@@ -64,17 +79,33 @@ export const FocusTimer: React.FC = () => {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [isRunning, isBreak]);
+  }, [isRunning]);
+
+  // Handle completion when timeLeft reaches 0
+  useEffect(() => {
+    if (timeLeft === 0 && isRunning) {
+      setIsRunning(false);
+      if (!isBreak) {
+        setIsBreak(true);
+        setTimeLeft(breakDuration * 60);
+        addNotification('زمان تمرکز به پایان رسید! وقت استراحت است.', 'success');
+      } else {
+        setIsBreak(false);
+        setTimeLeft(focusDuration * 60);
+        addNotification('زمان استراحت به پایان رسید! آماده تمرکز شوید.', 'success');
+      }
+    }
+  }, [timeLeft, isRunning, isBreak, focusDuration, breakDuration, addNotification]);
 
   // Toggle mode manually
   const handleToggleMode = () => {
     setIsRunning(false);
     if (isBreak) {
       setIsBreak(false);
-      setTimeLeft(FOCUS_SECONDS);
+      setTimeLeft(focusDuration * 60);
     } else {
       setIsBreak(true);
-      setTimeLeft(BREAK_SECONDS);
+      setTimeLeft(breakDuration * 60);
     }
   };
 
@@ -180,11 +211,24 @@ export const FocusTimer: React.FC = () => {
         </span>
 
         <div className="flex items-center gap-2">
+          {/* Settings Button */}
+          <button
+            onClick={() => setShowSettings(!showSettings)}
+            className={`w-8 h-8 rounded-full border flex items-center justify-center transition active:scale-95 cursor-pointer ${
+              showSettings 
+                ? 'bg-brand/20 border-brand text-brand' 
+                : 'bg-white/5 border-white/10 hover:bg-white/10 text-white/70'
+            }`}
+            title="تنظیمات زمان"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+
           {/* Reset Button */}
           <button
             onClick={() => {
               setIsRunning(false);
-              setTimeLeft(isBreak ? BREAK_SECONDS : FOCUS_SECONDS);
+              setTimeLeft(isBreak ? breakDuration * 60 : focusDuration * 60);
             }}
             className="w-8 h-8 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-white/70 flex items-center justify-center transition active:scale-95"
             title="ریست تایمر"
@@ -206,97 +250,78 @@ export const FocusTimer: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Row: Custom Task Selection Button */}
-      <div className="relative z-20 shrink-0">
-        <button
-          onClick={() => setIsTaskPickerOpen(true)}
-          className="w-full h-[32px] rounded-full bg-white/5 border border-white/10 hover:bg-white/10 px-3.5 flex items-center justify-between text-[11px] font-bold text-white/90 transition active:scale-[0.99] cursor-pointer"
-        >
-          <span className="truncate max-w-[90%]">{selectedTask?.title ?? 'انتخاب تسک'}</span>
-          <ChevronDownIcon className="w-3.5 h-3.5 text-white/50" />
-        </button>
-      </div>
-
-      {/* Task Picker Modal */}
+      {/* Settings Config Panel */}
       <AnimatePresence>
-        {isTaskPickerOpen && (
+        {showSettings && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 text-white"
-            onClick={() => setIsTaskPickerOpen(false)}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden z-20"
           >
-            <motion.div
-              initial={{ scale: 0.95, y: 15 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.95, y: 15 }}
-              className="bg-[#1e1e24] border border-white/10 rounded-2xl w-full max-w-sm p-5 flex flex-col max-h-[80vh] text-right shadow-2xl relative"
-              onClick={(e) => e.stopPropagation()}
-              dir="rtl"
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
-                <span className="font-black text-sm text-primary-text">انتخاب تسک</span>
-                <button
-                  onClick={() => setIsTaskPickerOpen(false)}
-                  className="w-6 h-6 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-white/50 hover:text-white transition cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Quick Options */}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex flex-col gap-3 text-right text-xs mt-1 mb-2" dir="rtl">
+              {/* Focus Duration Selection */}
               <div className="flex flex-col gap-1.5">
-                <div className="text-[10px] font-bold text-white/40 mb-1">گزینه‌های سریع</div>
-                <button
-                  onClick={() => {
-                    setSelectedTask({ id: null, title: 'تمرکز آزاد' });
-                    setIsTaskPickerOpen(false);
-                  }}
-                  className="w-full flex items-center justify-start text-right px-3.5 py-2 text-xs font-bold rounded-xl bg-white/5 border border-white/10 hover:bg-primary/10 hover:border-primary/30 transition text-white/90 cursor-pointer min-h-[40px]"
-                >
-                  <span className="line-clamp-1 text-right w-full leading-normal">تمرکز آزاد</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedTask({ id: null, title: 'مطالعه و یادگیری' });
-                    setIsTaskPickerOpen(false);
-                  }}
-                  className="w-full flex items-center justify-start text-right px-3.5 py-2 text-xs font-bold rounded-xl bg-white/5 border border-white/10 hover:bg-primary/10 hover:border-primary/30 transition text-white/90 cursor-pointer min-h-[40px]"
-                >
-                  <span className="line-clamp-1 text-right w-full leading-normal">مطالعه و یادگیری</span>
-                </button>
-              </div>
-
-              <div className="h-px bg-white/5 my-3" />
-
-              {/* Active Tasks List */}
-              <div className="flex-1 overflow-y-auto soft-scroll flex flex-col gap-1.5 min-h-0 pr-0.5">
-                <div className="text-[10px] font-bold text-white/40 mb-1">کارهای فعال</div>
-                {activeTasks.length > 0 ? (
-                  activeTasks.map((t) => (
+                <span className="font-bold text-white/60">مدت زمان تمرکز (دقیقه):</span>
+                <div className="flex flex-wrap gap-1">
+                  {[10, 15, 25, 45, 60].map((mins) => (
                     <button
-                      key={t.id}
+                      key={mins}
                       onClick={() => {
-                        setSelectedTask({ id: t.id, title: t.title });
-                        setIsTaskPickerOpen(false);
+                        setFocusDuration(mins);
+                        if (!isRunning && !isBreak) {
+                          setTimeLeft(mins * 60);
+                        }
                       }}
-                      className="w-full flex items-center justify-start text-right px-3.5 py-2 text-xs font-bold rounded-xl bg-white/5 hover:bg-primary/10 transition text-white/90 border border-transparent cursor-pointer min-h-[40px]"
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition border cursor-pointer ${
+                        focusDuration === mins
+                          ? 'bg-brand text-black border-brand'
+                          : 'bg-white/5 border-white/5 hover:bg-white/10 text-white/70'
+                      }`}
                     >
-                      <span className="line-clamp-1 text-right w-full leading-normal">{t.title}</span>
+                      {mins}
                     </button>
-                  ))
-                ) : (
-                  <div className="text-center py-6 text-xs text-white/30 font-medium">
-                    کار فعالی یافت نشد.
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
-            </motion.div>
+
+              {/* Break Duration Selection */}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-bold text-white/60">مدت زمان استراحت (دقیقه):</span>
+                <div className="flex flex-wrap gap-1">
+                  {[3, 5, 10, 15].map((mins) => (
+                    <button
+                      key={mins}
+                      onClick={() => {
+                        setBreakDuration(mins);
+                        if (!isRunning && isBreak) {
+                          setTimeLeft(mins * 60);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition border cursor-pointer ${
+                        breakDuration === mins
+                          ? 'bg-brand text-black border-brand'
+                          : 'bg-white/5 border-white/5 hover:bg-white/10 text-white/70'
+                      }`}
+                    >
+                      {mins}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Bottom Row: Custom Task Selection Button */}
+      <div className="relative z-20 shrink-0">
+        <FocusPicker
+          tasks={tasks}
+          selectedTask={selectedTask}
+          onSelect={setSelectedTask}
+        />
+      </div>
 
       {/* Immersive Zen Mode Overlay */}
       <AnimatePresence>
@@ -443,7 +468,7 @@ export const FocusTimer: React.FC = () => {
               <button
                 onClick={() => {
                   setIsRunning(false);
-                  setTimeLeft(isBreak ? BREAK_SECONDS : FOCUS_SECONDS);
+                  setTimeLeft(isBreak ? breakDuration * 60 : focusDuration * 60);
                 }}
                 className="w-12 h-12 rounded-full bg-white/10 border border-white/20 hover:bg-white/20 flex items-center justify-center transition active:scale-95 cursor-pointer"
                 title="ریست تایمر"

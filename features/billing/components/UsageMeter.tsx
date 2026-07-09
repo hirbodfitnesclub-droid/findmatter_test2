@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../../services/supabaseClient';
 import { CpuIcon, SparklesIcon, CalendarIcon, ActivityIcon } from '../../../components/icons';
+import { toPersianDigits } from '../../../utils/persianNumbers';
 
 interface UsageStatus {
   plan_code: string;
@@ -83,7 +84,7 @@ export const UsageMeter: React.FC<{ compact?: boolean }> = ({ compact = false })
             <span>سهمیه هوش مصنوعی:</span>
           </div>
           <span className="text-[10px] font-black text-primary-text font-mono">
-            {remaining} از {limit} باقی‌مانده
+            {toPersianDigits(remaining)} از {toPersianDigits(limit)} باقی‌مانده
           </span>
         </div>
         <div className="w-full bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
@@ -120,8 +121,8 @@ export const UsageMeter: React.FC<{ compact?: boolean }> = ({ compact = false })
       {/* Progress Line */}
       <div className="space-y-1.5">
         <div className="flex justify-between items-center text-[10px] font-bold text-[var(--text-muted)] font-mono">
-          <span>{count} درخواست مصرف شده</span>
-          <span>{remaining} عدد باقی‌مانده از {limit}</span>
+          <span>{toPersianDigits(count)} درخواست مصرف شده</span>
+          <span>{toPersianDigits(remaining)} عدد باقی‌مانده از {toPersianDigits(limit)}</span>
         </div>
         <div className="w-full bg-black/10 dark:bg-white/10 h-2 rounded-full overflow-hidden">
           <div 
@@ -159,11 +160,11 @@ export const UsageMeter: React.FC<{ compact?: boolean }> = ({ compact = false })
                     ></div>
                     {/* Hover Tooltip displaying transaction/request count */}
                     <div className="absolute bottom-full mb-1 opacity-0 group-hover:opacity-100 bg-[var(--bg-card)] text-[var(--text-main)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded text-[8px] font-mono transition-opacity z-20 pointer-events-none whitespace-nowrap">
-                      {day.count} درخواست
+                      {toPersianDigits(day.count)} درخواست
                     </div>
                   </div>
                   <span className="text-[8px] text-[var(--text-muted)] font-mono mt-0.5 group-hover:text-primary-text transition-colors">
-                    {label}
+                    {toPersianDigits(label)}
                   </span>
                 </div>
               );
@@ -180,7 +181,7 @@ export const UsageMeter: React.FC<{ compact?: boolean }> = ({ compact = false })
             <span>تاریخ پایان اشتراک:</span>
           </div>
           <span className="font-mono text-[var(--text-main)]">
-            {new Date(usage.expires_at).toLocaleDateString('fa-IR')}
+            {toPersianDigits(new Date(usage.expires_at).toLocaleDateString('fa-IR'))}
           </span>
         </div>
       )}
